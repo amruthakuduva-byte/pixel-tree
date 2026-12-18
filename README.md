@@ -30,7 +30,7 @@ ES modules need a local server:
 python3 -m http.server 3000
 ```
 
-Then open http://localhost:3000. `?season=winter` picks the starting season.
+Then open http://localhost:3000. The tree opens on spring.
 
 ## Use it in your page
 

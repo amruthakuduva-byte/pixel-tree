@@ -109,7 +109,7 @@
   </main>
 
 <script type="module">
-  import { mountSeasonalTree, SEASONS } from './seasonal-tree.js?v=32'; // bump v when the tree changes, so browsers skip their cached copy
+  import { mountSeasonalTree, SEASONS } from './seasonal-tree.js?v=35'; // bump v when the tree changes, so browsers skip their cached copy
 
   const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
   const indicator = document.querySelector('.tabs .indicator');
@@ -129,9 +129,9 @@
     });
   }
 
-  const initial = new URLSearchParams(location.search).get('season');
+  // always opens on spring
   const tree = mountSeasonalTree(document.getElementById('tree'), {
-    season: SEASONS.includes(initial) ? initial : 'spring',
+    season: 'spring',
     onChange: reflect,
   });
   reflect(tree.getSeason());

@@ -286,8 +286,10 @@ const SPR = {
   birdSit: ['..hh.', 'tbbhe', '.bbb.', '..f..'],
   birdUp: ['.w.w.', 'tbbhe'],
   birdDown: ['tbbhe', '.w.w.'],
-  flyOpen: ['w.w', '.b.', 'v.v'],
-  flyShut: ['.w.', '.b.', '.v.'],
+  // butterfly, 5×4, flapping open → half → shut → half
+  flyOpen: ['ww.ww', 'wwbww', '.vbv.', 'vv.vv'],
+  flyHalf: ['.w.w.', '.wbw.', '.vbv.', '.v.v.'],
+  flyShut: ['..w..', '.wbw.', '..b..', '..v..'],
   sqRun1: ['t...e.', 'tt.hhn', '.tbbb.', '..f.f.'],
   sqRun2: ['t...e.', 'tt.hhn', '.tbbb.', '.f...f'],
   sqSit: ['tt.e..', 't.hhn.', 't.bb..', 'tbbf..'],
@@ -327,7 +329,7 @@ const FALLING = {
 };
 const FALL = { leaf: 12, snow: 9, petal: 8, fruit: 30 };
 const FLUTTER = { leaf: 7, snow: 2.5, petal: 7, fruit: 0 };
-const AMBIENT = { spring: 1.4, summer: 0.8, autumn: 1.8, winter: 9 };
+const AMBIENT = { spring: 1.4, summer: 0.08, autumn: 1.8, winter: 9 }; // summer leaves hold on
 // a tumbling leaf: two tones, four poses
 const POSES = [[[0, 0, 0], [1, 0, 1]], [[0, 0, 0], [1, 1, 1]], [[0, 0, 0], [0, 1, 1]], [[1, 0, 0], [0, 1, 1]]];
 const RED = pk([168, 36, 22]);
@@ -458,7 +460,8 @@ export function mountSeasonalTree(container, opts = {}) {
         if (d < 3) { v.tx = 18 + Math.random() * (W - 36); v.ty = 22 + Math.random() * 74; }
         else { const step = Math.min(d, v.speed * dt); v.x += (dx / d) * step; v.y += (dy / d) * step; }
         const y = v.y + Math.sin(a * 4.3 + v.ph) * 2.5;
-        sprite(((now * 7 + v.ph) | 0) % 2 ? SPR.flyOpen : SPR.flyShut, v.x - 1, y, v, false);
+        const f = ((now * 10 + v.ph) | 0) % 4;
+        sprite(f === 0 ? SPR.flyOpen : f === 2 ? SPR.flyShut : SPR.flyHalf, v.x - 2, y, v, false);
       } else {
         // squirrel: run in, climb the trunk, sit at the fork, climb down, run off
         const base = GY - 2, fork = GY - 31, runIn = 1.1, climb = 1, sit = 2.5, down = 0.8, runOut = 1.1;
@@ -509,7 +512,7 @@ export function mountSeasonalTree(container, opts = {}) {
     const A = F[pend.from], B = F[season];
     while (pend.k < pend.i.length && pend.t[pend.k] <= now) {
       const i = pend.i[pend.k++];
-      if ((A.leaf[i] || B.leaf[i]) && !reduce && Math.random() < 0.025) spawn(i % W, (i / W) | 0);
+      if ((A.leaf[i] || B.leaf[i]) && !reduce && Math.random() < (season === 'summer' ? 0.002 : 0.025)) spawn(i % W, (i / W) | 0);
       cur[i] = B.px[i];
     }
     if (pend.k >= pend.i.length) pend = null;
@@ -563,7 +566,8 @@ export function mountSeasonalTree(container, opts = {}) {
     const [x, y] = artXY(e);
     if (near(x, y, 6) < 0) return;
     const now = performance.now() / 1000, S = live();
-    for (let k = 0, t = 0; k < 34 && t < 300; t++) {
+    const burst = season === 'summer' ? 4 : 34; // summer leaves are still green and hold on
+    for (let k = 0, t = 0; k < burst && t < 300; t++) {
       const i = S.list[(Math.random() * S.list.length) | 0];
       if (Math.hypot((i % W) - x, ((i / W) | 0) - y) > 16 || holes.has(i)) continue;
       spawn(i % W, (i / W) | 0, true);
