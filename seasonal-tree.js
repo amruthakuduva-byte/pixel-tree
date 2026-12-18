@@ -69,6 +69,16 @@ const trunkX = (y) => {
   return C - 3 + 7 * Math.pow(t, 1.6) + Math.sin(t * 5) * 0.8;
 };
 
+// is this point under the leafy crown? (the same shape the leaf seasons paint, before holes)
+const leafCover = (x, y) => {
+  if (y >= GY) return false;
+  let best = -9;
+  for (const l of LOBES) best = Math.max(best, 1 - Math.hypot(x - l[0], (y - l[1]) * (y > l[1] ? 1.2 : 1)) / l[2]);
+  let v = best + (n2(x * 0.16, y * 0.16, 1) - 0.5) * 0.5 + (h2(Math.round(x), Math.round(y), 2) - 0.5) * 0.12;
+  v -= Math.max(0, (y - 62) / 12) * Math.max(0, 1 - Math.abs(x - C - 3) / 15) * 0.9;
+  return v > 0;
+};
+
 /* ---------- paint one season ---------- */
 function paintSeason(s) {
   const px = new Uint32Array(N), leaf = new Uint8Array(N), gnd = new Uint8Array(N);
@@ -123,14 +133,38 @@ function paintSeason(s) {
   line(C + 2, GY - 2, C + 8, GY + 2, 1.8, 0.6);
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const branch = (x, y, a, l, w, d) => {
-    const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l;
-    line(x, y, x1, y1, w, w * 0.72);
-    if (d > 0) for (let i = 0; i < 2; i++) branch(x1, y1, a + (i ? 0.42 : -0.42) + (rnd() - 0.5) * 0.35, l * (winter ? 0.76 : 0.7), Math.max(0.5, w * 0.66), d - 1);
+  // every season grows the same branches. Winter keeps every branch that shows anywhere in
+  // autumn exactly as it is; a branch the autumn leaves hide completely (with all its forks)
+  // is regrown longer and finer instead, out to the crown's outline, never pointing down
+  const grow = (x, y, a, l, w, d) => {
+    const n = { x, y, a, l, w, d, x1: x + Math.cos(a) * l, y1: y + Math.sin(a) * l, kids: [] };
+    if (d > 0) for (let i = 0; i < 2; i++) n.kids.push(grow(n.x1, n.y1, a + (i ? 0.42 : -0.42) + (rnd() - 0.5) * 0.35, l * 0.7, Math.max(0.5, w * 0.66), d - 1));
+    return n;
   };
-  // bare in winter, so the limbs reach further, lean out wider and fork once more
-  const limbs = winter ? [[-2.55, 22, 3.3], [-1.75, 24, 2.8], [-0.6, 24, 3.1]] : [[-2.35, 22, 3.2], [-1.75, 24, 2.8], [-0.75, 24, 3]];
-  for (const [a, l, w] of limbs) branch(C + 4, GY - 30, a, l * (winter ? 0.78 : 0.55), w, winter ? 5 : 4);
+  const hiddenByLeaves = (n) => {
+    for (let t = 0; t <= 1.001; t += 0.5 / Math.max(1, n.l)) if (!leafCover(n.x + (n.x1 - n.x) * t, n.y + (n.y1 - n.y) * t)) return false;
+    return n.kids.every(hiddenByLeaves);
+  };
+  // winter regrowth, with its own randomness so the shared branches never move; it forks
+  // less often than autumn's branches and has few end twigs, so the top stays airy
+  const regrow = (x, y, a, l, w, d, k) => {
+    if (Math.sin(a) > 0.05) return;
+    let t = l;
+    while (t > 0 && !leafCover(x + Math.cos(a) * t, y + Math.sin(a) * t)) t -= 0.5;
+    if (t < 1) return;
+    const x1 = x + Math.cos(a) * t, y1 = y + Math.sin(a) * t;
+    line(x, y, x1, y1, w, w * 0.72);
+    if (t < l) return; // reached the outline
+    if (d > 0) for (let i = 0; i < 2; i++) if (i === 0 || h2(k, 9, 74) < 0.55) regrow(x1, y1, a + (i ? 0.42 : -0.42) + (h2(k, i, 73) - 0.5) * 0.35, l * 0.9, Math.max(0.5, w * 0.66), d - 1, k * 3 + i + 1);
+    else if (d === 0) for (let i = 0; i < 2; i++) if (h2(k, i, 72) < 0.3) regrow(x1, y1, a + (i ? 0.45 : -0.45) + (h2(k, i, 70) - 0.5) * 0.35, Math.max(4, l * 0.8), 0.5, -1, k * 3 + i + 1);
+  };
+  let tip = 0;
+  const draw = (n) => {
+    if (winter && hiddenByLeaves(n)) return regrow(n.x, n.y, n.a, Math.max(9, n.l * 2), n.w, Math.max(n.d, 1), ++tip * 7);
+    line(n.x, n.y, n.x1, n.y1, n.w, n.w * 0.72);
+    n.kids.forEach(draw);
+  };
+  for (const [a, l, w] of [[-2.35, 22, 3.2], [-1.75, 24, 2.8], [-0.75, 24, 3]]) draw(grow(C + 4, GY - 30, a, l * 0.55, w, 4));
   for (let i = 0; i < N; i++) {
     if (!wood[i]) continue;
     const x = i % W, y = (i / W) | 0;
