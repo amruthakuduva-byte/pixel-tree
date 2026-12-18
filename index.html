@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seasonal Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ink: #1c1c1a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    background-color: #f4f4f5;
+    background-image: radial-gradient(#d6d7da 1px, transparent 1px);
+    background-size: 22px 22px;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card {
+    width: min(480px, 100%);
+    background: var(--season-bg, #fffff0);
+    transition: background-color 400ms ease;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 18px 40px rgba(20, 20, 20, 0.1), 0 2px 6px rgba(20, 20, 20, 0.05);
+  }
+
+  /* segmented season tabs with a sliding highlight */
+  .tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 20px 20px 0;
+    padding: 3px;
+    border-radius: 999px;
+    /* frosted glass: see-through white, blurred, lit from the top edge */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25));
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+      0 6px 18px rgba(30, 30, 40, 0.08);
+  }
+  .tabs .indicator {
+    position: absolute;
+    top: 3px; bottom: 3px; left: 3px;
+    width: calc((100% - 6px) / 4);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7));
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-sizing: border-box;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 1px 2px rgba(0, 0, 0, 0.06),
+      0 4px 12px rgba(30, 30, 40, 0.1);
+  }
+  .tabs.ready .indicator { transition: transform 220ms var(--ease-out); }
+  .tabs button {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    font: 500 14px/1 'Geist', system-ui, sans-serif;
+    color: #7a7a75;
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .tabs button[aria-selected="true"] { color: var(--ink); }
+  .tabs button:focus-visible { outline: 2px solid #9fb88a; outline-offset: 1px; }
+  @media (hover: hover) and (pointer: fine) {
+    .tabs button:hover { color: var(--ink); }
+  }
+
+  #tree { margin-top: 10px; overflow: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
+    .tabs.ready .indicator { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="tabs" role="tablist" aria-label="Season">
+      <span class="indicator" aria-hidden="true"></span>
+      <button type="button" role="tab" data-season="spring">Spring</button>
+      <button type="button" role="tab" data-season="summer">Summer</button>
+      <button type="button" role="tab" data-season="autumn">Autumn</button>
+      <button type="button" role="tab" data-season="winter">Winter</button>
+    </div>
+    <div id="tree"></div>
+  </main>
+
+<script type="module">
+  import { mountSeasonalTree, SEASONS } from './seasonal-tree.js?v=14'; // bump v when the tree changes, so browsers skip their cached copy
+
+  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+  const indicator = document.querySelector('.tabs .indicator');
+
+  // each season tints the card
+  const SEASON_BG = { spring: '#FFF8FA', summer: '#FFFFF0', autumn: '#FFFBE6', winter: '#F6FAFF' };
+  const card = document.querySelector('.card');
+
+  function reflect(season) {
+    card.style.setProperty('--season-bg', SEASON_BG[season]);
+    const i = SEASONS.indexOf(season);
+    indicator.style.transform = `translateX(${i * 100}%)`;
+    tabs.forEach((t) => {
+      const on = t.dataset.season === season;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  const initial = new URLSearchParams(location.search).get('season');
+  const tree = mountSeasonalTree(document.getElementById('tree'), {
+    season: SEASONS.includes(initial) ? initial : 'summer',
+    onChange: reflect,
+  });
+  reflect(tree.getSeason());
+  // only animate the highlight after it has been placed once
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.tabs').classList.add('ready')));
+
+  tabs.forEach((t) => t.addEventListener('click', () => tree.setSeason(t.dataset.season)));
+
+  // arrow keys move between tabs, as in any tablist
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    const i = SEASONS.indexOf(tree.getSeason());
+    const next = e.key === 'ArrowRight' ? (i + 1) % 4 : e.key === 'ArrowLeft' ? (i + 3) % 4 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    tree.setSeason(SEASONS[next]);
+    tabs[next].focus();
+  });
+</script>
+</body>
+</html>
