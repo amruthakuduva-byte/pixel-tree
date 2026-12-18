@@ -350,6 +350,7 @@ export function mountSeasonalTree(container, opts = {}) {
 
   const F = {};
   for (const s of SEASONS) F[s] = paintSeason(s);
+  const CROWN = F.summer; // the full crown, for the dissolve's slight lean towards the edge
   const cur = F[season].px.slice();
   let pend = null;
   let lightsT0 = null; // when the winter lights started switching on
@@ -489,10 +490,12 @@ export function mountSeasonalTree(container, opts = {}) {
     for (let i = 0; i < N; i++) {
       if (cur[i] === B.px[i]) continue;
       const x = i % W, y = (i / W) | 0;
+      // the crown dissolves: pixels change in a scattered speckle across the whole crown at
+      // once, leaning a little towards the edge so it still starts from the outside.
+      // Grass turns from the mound's edges
       let t;
-      if (A.leaf[i]) t = A.dist[i];                     // edge first, then inward
-      else if (B.leaf[i]) t = 0.2 + (1 - B.dist[i]) * 0.8; // new growth fills from the inside out
-      else t = Math.max(0, 1 - Math.abs(x - C) / 46) * 0.6; // grass turns from the mound's edges
+      if (A.leaf[i] || B.leaf[i] || y < GY - 3) t = h2(x, y, 37) * 0.8 + CROWN.dist[i] * 0.2;
+      else t = Math.max(0, 1 - Math.abs(x - C) / 46) * 0.6;
       ii.push(i);
       tt.push(now + (t + h2(x, y, 31) * 0.14) * D);
     }
