@@ -39,3 +39,7 @@ import { mountSeasonalTree } from './seasonal-tree.js';
 const tree = mountSeasonalTree(document.querySelector('#tree'), { season: 'spring' });
 tree.setSeason('winter');
 ```
+
+## Licence
+
+MIT. Use it, remix it, put it in your own work. A credit or a tag on X is always nice.
