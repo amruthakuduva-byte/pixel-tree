@@ -30,7 +30,7 @@
 
   .card {
     width: min(480px, 100%);
-    background: var(--season-bg, #fffff0);
+    background: var(--season-bg, #fff8fa);
     transition: background-color 400ms ease;
     border-radius: 28px;
     overflow: hidden;
@@ -109,7 +109,7 @@
   </main>
 
 <script type="module">
-  import { mountSeasonalTree, SEASONS } from './seasonal-tree.js?v=14'; // bump v when the tree changes, so browsers skip their cached copy
+  import { mountSeasonalTree, SEASONS } from './seasonal-tree.js?v=16'; // bump v when the tree changes, so browsers skip their cached copy
 
   const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
   const indicator = document.querySelector('.tabs .indicator');
@@ -131,7 +131,7 @@
 
   const initial = new URLSearchParams(location.search).get('season');
   const tree = mountSeasonalTree(document.getElementById('tree'), {
-    season: SEASONS.includes(initial) ? initial : 'summer',
+    season: SEASONS.includes(initial) ? initial : 'spring',
     onChange: reflect,
   });
   reflect(tree.getSeason());

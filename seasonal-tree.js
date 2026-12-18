@@ -2,7 +2,7 @@
 // of device pixels so every square stays crisp.
 //
 //   import { mountSeasonalTree } from './seasonal-tree.js';
-//   const tree = mountSeasonalTree(el, { season: 'summer', onChange: s => {} });
+//   const tree = mountSeasonalTree(el, { season: 'spring', onChange: s => {} });
 //   tree.setSeason('winter');
 //
 // The tree never moves. What does:
@@ -301,7 +301,7 @@ const RED = pk([168, 36, 22]);
 /* ---------- mount ---------- */
 export function mountSeasonalTree(container, opts = {}) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let season = SEASONS.includes(opts.season) ? opts.season : 'summer';
+  let season = SEASONS.includes(opts.season) ? opts.season : 'spring';
 
   const canvas = document.createElement('canvas');
   canvas.className = 'seasonal-tree__canvas';
@@ -449,11 +449,7 @@ export function mountSeasonalTree(container, opts = {}) {
     flowers.length = fruits.length = reds.length = parts.length = 0;
     holes.clear();
     for (const p of piles) p.length = 0;
-    for (let k = visitors.length - 1; k >= 0; k--) {
-      const v = visitors[k];
-      if (v.kind !== 'bird') visitors.splice(k, 1);
-      else v.stay = Math.min(v.stay, Math.max(0, now - v.t0 - BIRD_FLY)); // a perched bird leaves
-    }
+    visitors.length = 0; // each season only shows its own visitors, so the old ones go at once
     nextVisit = now + 2.5;
     const D = reduce ? 0 : SPREAD, ii = [], tt = [];
     for (let i = 0; i < N; i++) {
