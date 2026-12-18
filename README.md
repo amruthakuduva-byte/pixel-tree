@@ -2,7 +2,7 @@
 
 A 160×132 pixel-art tree that lives through the four seasons. Plain HTML and JavaScript on one canvas: no libraries, no build step.
 
-**[Live demo](https://amruthakuduva-byte.github.io/seasonal-pixel-tree/)**
+**[Live demo](https://amruthakuduva-byte.github.io/pixel-tree/)**
 
 - **Spring:** pink blossoms and 2–3 butterflies
 - **Summer:** green leaves and a visiting bird
