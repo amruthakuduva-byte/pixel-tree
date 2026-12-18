@@ -20,7 +20,7 @@ export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const W = 160, H = 132, N = W * H;
 const C = 78;          // trunk x
 const GY = 116;        // ground line
-const SPREAD = 1.4;    // s: season change, edge to middle
+const SPREAD = 0.95;    // s: season change, edge to middle
 
 /* ---------- noise ---------- */
 function h2(x, y, s) {
@@ -255,7 +255,7 @@ function paintSeason(s) {
       // each string draws itself from left to right, the lower ones starting a little later
       let acc = 0, lx = pts[0][0], ly = pts[0][1], n = 0;
       pts.forEach(([x, y], q) => {
-        const t = b * 0.25 + (q / pts.length) * 1.4;
+        const t = b * 0.17 + (q / pts.length) * 0.95;
         reach(Math.round(y) * W + Math.round(x), t);
         acc += Math.hypot(x - lx, y - ly); lx = x; ly = y;
         if (acc >= 4) { acc = 0; lights.bulbs.push({ i: (Math.round(y) + 1) * W + Math.round(x), t, k: n++ + b * 3, ph: h2(n, b, 60) * 6.28, sp: 1.2 + h2(n, b, 61) * 1.8 }); }
@@ -270,7 +270,7 @@ function paintSeason(s) {
       if (lx !== null) acc += Math.hypot(x - lx, y - ly);
       lx = x; ly = y;
       if (Math.cos(ph) < 0) continue;
-      const t = 0.6 + u * 1.3; // winds down the trunk
+      const t = 0.4 + u * 0.9; // winds down the trunk
       reach(Math.round(y) * W + Math.round(x), t);
       if (acc >= 4) { acc = 0; lights.bulbs.push({ i: (Math.round(y) + 1) * W + Math.round(x), t, k: n++ + 9, ph: h2(n, 7, 60) * 6.28, sp: 1.2 + h2(n, 7, 61) * 1.8 }); }
     }
@@ -432,7 +432,7 @@ export function mountSeasonalTree(container, opts = {}) {
       }
   }
   const perchStillThere = (x, y) => { const i = Math.round(y) * W + Math.round(x); return i >= 0 && i < N && cur[i] !== 0 && !holes.has(i); };
-  const BIRD_FLY = 1.6;
+  const BIRD_FLY = 1.1;
   function drawVisitors(now, dt) {
     for (let k = visitors.length - 1; k >= 0; k--) {
       const v = visitors[k], a = now - v.t0;
@@ -447,7 +447,7 @@ export function mountSeasonalTree(container, opts = {}) {
           const face = ((s / 1.4) | 0) % 2 ? -v.face : v.face;
           sprite(SPR.birdSit, v.px - 2, v.py - hop, v, face < 0);
         } else {
-          const t = (a - BIRD_FLY - v.stay) / 1.4;
+          const t = (a - BIRD_FLY - v.stay) / 1;
           if (t > 1) { visitors.splice(k, 1); continue; }
           sprite(((now * 12) | 0) % 2 ? SPR.birdUp : SPR.birdDown, v.px + v.exit * t * t * 110 - 2, v.py - t * 60, v, v.exit < 0);
         }
@@ -460,7 +460,7 @@ export function mountSeasonalTree(container, opts = {}) {
         sprite(((now * 7 + v.ph) | 0) % 2 ? SPR.flyOpen : SPR.flyShut, v.x - 1, y, v, false);
       } else {
         // squirrel: run in, climb the trunk, sit at the fork, climb down, run off
-        const base = GY - 2, fork = GY - 31, runIn = 1.6, climb = 1.5, sit = 2.5, down = 1.2, runOut = 1.6;
+        const base = GY - 2, fork = GY - 31, runIn = 1.1, climb = 1, sit = 2.5, down = 0.8, runOut = 1.1;
         const enterX = v.dir > 0 ? -7 : W + 7, tx = trunkX(base), run = ((now * 9) | 0) % 2 ? SPR.sqRun1 : SPR.sqRun2;
         if (a < runIn) sprite(run, enterX + (tx - enterX - (v.dir > 0 ? 5 : -5)) * (a / runIn), base, v, v.dir < 0);
         else if (a < runIn + climb) { const y = base + (fork - base) * easeInOut((a - runIn) / climb); sprite(run, trunkX(y) - 1, y, v, false, true); }
@@ -660,14 +660,14 @@ export function mountSeasonalTree(container, opts = {}) {
       const blend = (a, b, t) => a.map((v, n) => v + (b[n] - v) * t);
       // the string draws itself in; each pixel fades up as the drawing reaches it
       for (let w = 0; w < Lt.wire.length; w++) {
-        const i = Lt.wire[w], a = Math.min(1, (since - Lt.wireT[w]) / 0.15);
+        const i = Lt.wire[w], a = Math.min(1, (since - Lt.wireT[w]) / 0.1);
         if (a > 0 && !holes.has(i)) buf[i] = pk(blend(rgbAt(i), WIRE, a));
       }
       // bulbs: a soft halo first, then a 1×2 bulb with a near-white hot centre on top
       const lit = [];
       for (const b of Lt.bulbs) {
         // a bulb warms up just after the string reaches it
-        const warm = Math.max(0, Math.min(1, (since - b.t - 0.08) / 0.4));
+        const warm = Math.max(0, Math.min(1, (since - b.t - 0.05) / 0.28));
         if (warm <= 0) continue;
         const hue = (BULB_HUES[b.k % BULB_HUES.length] + (reduce ? 0 : now * 20)) % 360;
         const twinkle = reduce ? 1 : 0.78 + 0.22 * Math.sin(now * b.sp + b.ph);
